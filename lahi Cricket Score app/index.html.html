@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+<link rel="manifest" href="manifest.json">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>Crease — ක්‍රිකට් ලකුණු ගණනය</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --pitch: #1F3D2B;
+    --pitch-deep: #14281C;
+    --grass: #5A8A63;
+    --cream: #F3EAD3;
+    --chalk: #FBF8F1;
+    --leather: #A13D2B;
+    --ink: #16221A;
+    --amber: #C98A2C;
+    --gold: #D9A441;
+    --line: rgba(22,34,26,0.12);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    background: var(--pitch-deep);
+    background-image:
+      radial-gradient(ellipse at top, rgba(90,138,99,0.25), transparent 60%),
+      repeating-linear-gradient(90deg, rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 2px, transparent 2px, transparent 40px);
+    color: var(--ink);
+    font-family: 'Source Serif 4', serif;
+    min-height: 100vh;
+    display:flex;
+    justify-content:center;
+    padding: 18px 12px 40px;
+  }
+  .app{
+    width:100%;
+    max-width: 460px;
+  }
+  .brand{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    padding: 4px 6px 16px;
+    color: var(--chalk);
+  }
+  .brand .mark{
+    font-family:'Oswald', sans-serif;
+    font-weight:700;
+    font-size: 22px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+  .brand .mark span{ color: var(--gold); }
+  .brand .tag{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 10.5px;
+    color: rgba(251,248,241,0.55);
+    letter-spacing: 0.5px;
+  }
+
+  .card{
+    background: var(--cream);
+    border-radius: 14px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.35), inset 0 0 0 1px rgba(255,255,255,0.4);
+    padding: 20px;
+    margin-bottom: 14px;
+  }
+  h1.setup-title{
+    font-family:'Oswald', sans-serif;
+    font-size: 20px;
+    margin: 0 0 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+  .setup-sub{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11.5px;
+    color: rgba(22,34,26,0.55);
+    margin: 0 0 18px;
+  }
+  label{
+    display:block;
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: rgba(22,34,26,0.6);
+    margin: 14px 0 6px;
+  }
+  input, select{
+    width:100%;
+    border: none;
+    border-bottom: 2px solid var(--pitch);
+    background: transparent;
+    font-family:'Source Serif 4', serif;
+    font-size: 17px;
+    padding: 6px 2px;
+    color: var(--ink);
+    outline: none;
+  }
+  input:focus, select:focus{ border-bottom-color: var(--leather); }
+  .row2{ display:flex; gap: 14px; }
+  .row2 > div{ flex:1; }
+  .btn{
+    font-family:'Oswald', sans-serif;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: transform 0.08s ease, filter 0.15s ease;
+  }
+  .btn:active{ transform: scale(0.96); }
+  .btn-primary{
+    width:100%;
+    margin-top: 22px;
+    background: var(--pitch);
+    color: var(--chalk);
+    font-size: 15px;
+    padding: 14px;
+  }
+  .btn-primary:disabled{ opacity:0.4; cursor:not-allowed; }
+
+  /* Scoreboard */
+  .scoreboard{
+    background: linear-gradient(180deg, var(--pitch) 0%, var(--pitch-deep) 100%);
+    color: var(--chalk);
+    border-radius: 14px;
+    padding: 18px 20px 16px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+    margin-bottom: 12px;
+    position: relative;
+    overflow: hidden;
+  }
+  .scoreboard::before{
+    content:"";
+    position:absolute; inset:0;
+    background: repeating-linear-gradient(180deg, rgba(255,255,255,0.02) 0px, rgba(255,255,255,0.02) 1px, transparent 1px, transparent 5px);
+    pointer-events:none;
+  }
+  .sb-top{
+    display:flex; justify-content:space-between; align-items:flex-start;
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: rgba(251,248,241,0.65);
+    text-transform: uppercase; letter-spacing: 0.6px;
+  }
+  .sb-team{
+    font-family:'Oswald', sans-serif;
+    font-size: 15px;
+    color: var(--chalk);
+    text-transform: uppercase;
+    margin-top: 2px;
+    letter-spacing: 0.4px;
+  }
+  .sb-main{
+    display:flex; align-items:baseline; gap:10px; margin-top: 8px;
+  }
+  .sb-score{
+    font-family:'Oswald', sans-serif;
+    font-weight:700;
+    font-size: 56px;
+    line-height: 1;
+    letter-spacing: 0.5px;
+  }
+  .sb-wkts{ color: var(--gold); }
+  .sb-overs{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 15px;
+    color: rgba(251,248,241,0.8);
+  }
+  .sb-meta{
+    display:flex; gap: 18px; margin-top: 10px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: rgba(251,248,241,0.7);
+  }
+  .sb-meta b{ color: var(--chalk); font-weight:600; }
+  .sb-target{
+    margin-top: 8px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--gold);
+    border-top: 1px solid rgba(251,248,241,0.15);
+    padding-top: 8px;
+  }
+
+  /* This over balls */
+  .over-strip{
+    display:flex; align-items:center; gap:6px; margin-top: 12px; flex-wrap: wrap;
+  }
+  .over-strip .lbl{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: rgba(251,248,241,0.5);
+    text-transform: uppercase;
+    margin-right: 2px;
+  }
+  .ball{
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    display:flex; align-items:center; justify-content:center;
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    background: rgba(251,248,241,0.12);
+    color: var(--chalk);
+    flex-shrink:0;
+  }
+  .ball.four{ background: #3F6FB0; }
+  .ball.six{ background: var(--gold); color: var(--ink); }
+  .ball.wicket{ background: var(--leather); }
+  .ball.extra{ background: var(--amber); color: var(--ink); }
+  .ball.dot{ background: rgba(251,248,241,0.1); }
+
+  /* Batting/bowling mini panel */
+  .panel-title{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: rgba(22,34,26,0.5);
+    margin-bottom: 8px;
+  }
+  .stat-line{
+    display:flex; justify-content:space-between;
+    font-family:'Source Serif 4', serif;
+    font-size: 14.5px;
+    padding: 5px 0;
+    border-bottom: 1px dashed var(--line);
+  }
+  .stat-line:last-child{ border-bottom:none; }
+  .stat-line .nm{ font-weight:600; }
+  .stat-line .nm .on-strike{ color: var(--leather); font-weight:700; }
+  .stat-line .fig{ font-family:'IBM Plex Mono', monospace; font-size: 13px; color: rgba(22,34,26,0.65); }
+
+  /* Score pad */
+  .pad-title{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: rgba(22,34,26,0.5);
+    margin-bottom: 10px;
+  }
+  .pad-grid{
+    display:grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .pad-btn{
+    background: var(--chalk);
+    box-shadow: inset 0 0 0 1.5px var(--pitch);
+    color: var(--pitch);
+    font-size: 20px;
+    padding: 16px 0;
+  }
+  .pad-btn.hit{ background: var(--pitch); color: var(--chalk); box-shadow:none; }
+  .extras-grid{
+    display:grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .pad-btn.small{
+    font-size: 11.5px;
+    padding: 11px 0;
+    background: transparent;
+    color: var(--ink);
+    box-shadow: inset 0 0 0 1.5px var(--amber);
+  }
+  .extra-run-picker{
+    margin-top: 12px;
+    padding: 12px;
+    border-radius: 10px;
+    background: rgba(201,138,44,0.12);
+    box-shadow: inset 0 0 0 1.5px var(--amber);
+  }
+  .erp-label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--ink);
+    margin-bottom: 8px;
+  }
+  .erp-grid{
+    display:grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 6px;
+  }
+  .erp-btn{
+    background: var(--chalk);
+    box-shadow: inset 0 0 0 1.5px var(--amber);
+    color: var(--ink);
+    font-size: 15px;
+    padding: 10px 0;
+  }
+  .action-row{
+    display:flex; gap: 10px; margin-top: 12px;
+  }
+  .pad-btn.wicket{
+    flex:1;
+    background: var(--leather);
+    color: var(--chalk);
+    font-size: 13px;
+    padding: 13px 0;
+  }
+  .pad-btn.undo{
+    flex:1;
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+    color: var(--ink);
+    font-size: 13px;
+    padding: 13px 0;
+  }
+
+  .result-card{
+    text-align:center;
+    padding: 30px 20px;
+  }
+  .result-card .headline{
+    font-family:'Oswald', sans-serif;
+    font-size: 22px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .result-card .sub{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 12.5px;
+    color: rgba(22,34,26,0.6);
+    margin-bottom: 18px;
+  }
+
+  .hidden{ display:none !important; }
+  .field-hint{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: rgba(22,34,26,0.45);
+    margin-top: 4px;
+  }
+  .prompt-card{
+    box-shadow: 0 10px 30px rgba(0,0,0,0.35), inset 0 0 0 2px var(--leather);
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="brand">
+    <div class="mark">Crease<span>.</span></div>
+    <div class="tag">පන්දුවෙන් පන්දුව ලකුණු</div>
+  </div>
+
+  <!-- SETUP SCREEN -->
+  <div id="setup" class="card">
+    <h1 class="setup-title">අලුත් තරගය</h1>
+    <p class="setup-sub">ලකුණු ගණනය අරඹන්න කණ්ඩායම් සහ ඕවර් ගණන සකසන්න</p>
+
+    <div class="row2">
+      <div>
+        <label>A කණ්ඩායම</label>
+        <input id="teamA" type="text" placeholder="උදා: කෑන්ඩි කිංග්ස්" maxlength="18">
+      </div>
+      <div>
+        <label>B කණ්ඩායම</label>
+        <input id="teamB" type="text" placeholder="උදා: කොළඹ XI" maxlength="18">
+      </div>
+    </div>
+
+    <div class="row2">
+      <div>
+        <label>ඉනිමකට ඕවර් ගණන</label>
+        <input id="oversLimit" type="number" min="1" max="50" value="20">
+      </div>
+      <div>
+        <label>කඩුල්ල ගණන</label>
+        <input id="wktsLimit" type="number" min="1" max="10" value="10">
+      </div>
+    </div>
+
+    <label>මුලින්ම පිතිකරන්නේ කවුද?</label>
+    <select id="battingFirst">
+      <option value="A">A කණ්ඩායම</option>
+      <option value="B">B කණ්ඩායම</option>
+    </select>
+
+    <button class="btn btn-primary" id="startBtn">තරගය අරඹන්න</button>
+  </div>
+
+  <!-- SCORING SCREEN -->
+  <div id="scoring" class="hidden">
+
+    <div class="scoreboard">
+      <div class="sb-top">
+        <div>
+          <div id="sbInningsLabel">1 වන ඉනිම</div>
+          <div class="sb-team" id="sbTeamName">—</div>
+        </div>
+        <div style="text-align:right">
+          <div>CRR</div>
+          <div id="sbCrr" style="font-family:'Oswald',sans-serif; font-size:15px; color:#FBF8F1; margin-top:2px;">0.00</div>
+        </div>
+      </div>
+      <div class="sb-main">
+        <div class="sb-score"><span id="sbRuns">0</span>/<span class="sb-wkts" id="sbWkts">0</span></div>
+        <div class="sb-overs"><span id="sbOvers">0.0</span> ඕ</div>
+      </div>
+      <div class="sb-meta">
+        <div>පිතිකරන කණ්ඩායම: <b id="sbBattingTeam">—</b></div>
+        <div>පන්දුවාඩු කණ්ඩායම: <b id="sbBowlingTeam">—</b></div>
+      </div>
+      <div id="sbTargetRow" class="sb-target hidden"></div>
+      <div class="over-strip"><span class="lbl">මෙම ඕවරය</span><span id="overBalls"></span></div>
+    </div>
+
+    <!-- current players card -->
+    <div id="playersCard" class="card">
+      <div class="panel-title">වත්මන් ක්‍රීඩකයන්</div>
+      <div class="stat-line"><span class="nm" id="strikerName">—</span><span class="fig" id="strikerFig">0 (0)</span></div>
+      <div class="stat-line"><span class="nm" id="nonStrikerName">—</span><span class="fig" id="nonStrikerFig">0 (0)</span></div>
+      <div class="stat-line"><span class="nm" id="bowlerName">—</span><span class="fig" id="bowlerFig">0.0-0-0</span></div>
+      <div class="stat-line"><span class="nm">අමතර ලකුණු</span><span class="fig" id="extrasFig">0</span></div>
+    </div>
+
+    <!-- openers panel (start of innings) -->
+    <div id="openersPanel" class="card prompt-card hidden">
+      <div class="panel-title" id="openersTitle">ආරම්භක ක්‍රීඩකයන්</div>
+      <label>පිතිකරු (strike)</label>
+      <input id="openStriker" type="text" placeholder="නම ඇතුළත් කරන්න" maxlength="20">
+      <label>පිතිකරු (non-strike)</label>
+      <input id="openNonStriker" type="text" placeholder="නම ඇතුළත් කරන්න" maxlength="20">
+      <label>ආරම්භක පන්දුවාඩුව</label>
+      <input id="openBowler" type="text" placeholder="නම ඇතුළත් කරන්න" maxlength="20">
+      <button class="btn btn-primary" id="confirmOpenersBtn">ඉනිම ආරම්භ කරන්න</button>
+    </div>
+
+    <!-- new batsman panel (after wicket) -->
+    <div id="newBatsmanPanel" class="card prompt-card hidden">
+      <div class="panel-title">කඩුල්ලක්! නව පිතිකරු</div>
+      <label>නව පිතිකරුගේ නම</label>
+      <input id="newBatsmanName" type="text" placeholder="නම ඇතුළත් කරන්න" maxlength="20">
+      <button class="btn btn-primary" id="confirmBatsmanBtn">දිගටම කරගෙන යන්න</button>
+    </div>
+
+    <!-- new bowler panel (over complete) -->
+    <div id="newBowlerPanel" class="card prompt-card hidden">
+      <div class="panel-title">ඕවරය අවසන් — ඊළඟ පන්දුවාඩුව</div>
+      <label>පන්දුවාඩුවේ නම</label>
+      <input id="newBowlerName" type="text" placeholder="නම ඇතුළත් කරන්න" maxlength="20">
+      <button class="btn btn-primary" id="confirmBowlerBtn">දිගටම කරගෙන යන්න</button>
+    </div>
+
+    <!-- scoring pad -->
+    <div id="scoringPad" class="card">
+      <div class="pad-title">පිතෙන් ලකුණු</div>
+      <div class="pad-grid">
+        <button class="btn pad-btn" data-run="0">0</button>
+        <button class="btn pad-btn" data-run="1">1</button>
+        <button class="btn pad-btn" data-run="2">2</button>
+        <button class="btn pad-btn" data-run="3">3</button>
+        <button class="btn pad-btn hit" data-run="4">4</button>
+        <button class="btn pad-btn hit" data-run="6">6</button>
+      </div>
+      <div class="extras-grid">
+        <button class="btn pad-btn small" data-extra="wd">වයිඩ්</button>
+        <button class="btn pad-btn small" data-extra="nb">නෝ බෝල්</button>
+        <button class="btn pad-btn small" data-extra="b">බයි</button>
+        <button class="btn pad-btn small" data-extra="lb">ලෙග් බයි</button>
+      </div>
+      <div id="extraRunPicker" class="extra-run-picker hidden">
+        <div class="erp-label" id="erpLabel">වයිඩ් — එකතු ලකුණු</div>
+        <div class="erp-grid">
+          <button class="btn erp-btn" data-erun="0">0</button>
+          <button class="btn erp-btn" data-erun="1">1</button>
+          <button class="btn erp-btn" data-erun="2">2</button>
+          <button class="btn erp-btn" data-erun="3">3</button>
+          <button class="btn erp-btn" data-erun="4">4</button>
+          <button class="btn erp-btn" data-erun="6">6</button>
+        </div>
+        <button class="btn pad-btn undo" id="erpCancel" style="width:100%; margin-top:8px;">අවලංගු කරන්න</button>
+      </div>
+      <div class="action-row">
+        <button class="btn pad-btn wicket" id="wicketBtn">කඩුල්ල</button>
+        <button class="btn pad-btn undo" id="undoBtn">අවසන් පන්දුව අහෝසි කරන්න</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULT SCREEN -->
+  <div id="result" class="card result-card hidden">
+    <div class="headline" id="resultHeadline">—</div>
+    <div class="sub" id="resultSub">—</div>
+    <button class="btn btn-primary" id="newMatchBtn" style="margin-top:0;">අලුත් තරගයක් අරඹන්න</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  let state = null;
+  let currentScreen = 'setup';
+  const STORAGE_KEY = 'crease_match_v1';
+
+  function saveProgress(extra){
+    try{
+      const payload = Object.assign({screen: currentScreen, state}, extra || {});
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    }catch(e){ /* storage unavailable — app still works, just won't resume after close */ }
+  }
+  function loadProgress(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    }catch(e){ return null; }
+  }
+  function clearProgress(){
+    try{ localStorage.removeItem(STORAGE_KEY); }catch(e){}
+  }
+
+  function newInnings(battingTeam, bowlingTeam, target){
+    return {
+      battingTeam, bowlingTeam,
+      runs: 0, wkts: 0, balls: 0, extras: 0,
+      thisOverEvents: [],
+      target: target || null,
+      batters: {},
+      bowlers: {},
+      striker: null,
+      nonStriker: null,
+      bowler: null,
+      pending: ['openers'],
+      history: []
+    };
+  }
+
+  function ensureBatter(inn, name){
+    if(!name) return null;
+    if(!inn.batters[name]) inn.batters[name] = {runs:0, balls:0, out:false};
+    return inn.batters[name];
+  }
+  function ensureBowler(inn, name){
+    if(!name) return null;
+    if(!inn.bowlers[name]) inn.bowlers[name] = {balls:0, runs:0, wkts:0};
+    return inn.bowlers[name];
+  }
+
+  function fmtOvers(balls){
+    const overs = Math.floor(balls/6);
+    const rem = balls%6;
+    return overs + "." + rem;
+  }
+
+  function crr(runs, balls){
+    if(balls===0) return "0.00";
+    return (runs / (balls/6)).toFixed(2);
+  }
+
+  function snapshot(){
+    const clone = JSON.parse(JSON.stringify(state.inn));
+    clone.history = []; // never nest the undo stack inside itself
+    return clone;
+  }
+
+  function render(){
+    const inn = state.inn;
+    document.getElementById('sbInningsLabel').textContent = (state.inningsNum===1?"1 වන":"2 වන") + " ඉනිම";
+    document.getElementById('sbTeamName').textContent = inn.battingTeam;
+    document.getElementById('sbRuns').textContent = inn.runs;
+    document.getElementById('sbWkts').textContent = inn.wkts;
+    document.getElementById('sbOvers').textContent = fmtOvers(inn.balls) + " / " + state.oversLimit;
+    document.getElementById('sbCrr').textContent = crr(inn.runs, inn.balls);
+    document.getElementById('sbBattingTeam').textContent = inn.battingTeam;
+    document.getElementById('sbBowlingTeam').textContent = inn.bowlingTeam;
+    document.getElementById('extrasFig').textContent = inn.extras;
+
+    // current players
+    const strikerStats = inn.striker ? (inn.batters[inn.striker] || {runs:0,balls:0}) : {runs:0,balls:0};
+    const nonStrikerStats = inn.nonStriker ? (inn.batters[inn.nonStriker] || {runs:0,balls:0}) : {runs:0,balls:0};
+    const bowlerStats = inn.bowler ? (inn.bowlers[inn.bowler] || {runs:0,balls:0,wkts:0}) : {runs:0,balls:0,wkts:0};
+
+    document.getElementById('strikerName').innerHTML = inn.striker ? ('<span class="on-strike">' + inn.striker + ' *</span>') : '—';
+    document.getElementById('strikerFig').textContent = strikerStats.runs + ' (' + strikerStats.balls + ')';
+    document.getElementById('nonStrikerName').textContent = inn.nonStriker || '—';
+    document.getElementById('nonStrikerFig').textContent = nonStrikerStats.runs + ' (' + nonStrikerStats.balls + ')';
+    document.getElementById('bowlerName').textContent = inn.bowler || '—';
+    document.getElementById('bowlerFig').textContent = fmtOvers(bowlerStats.balls) + '-' + bowlerStats.runs + '-' + bowlerStats.wkts;
+
+    const targetRow = document.getElementById('sbTargetRow');
+    if(inn.target){
+      const need = inn.target - inn.runs;
+      const ballsLeft = (state.oversLimit*6) - inn.balls;
+      targetRow.classList.remove('hidden');
+      if(need > 0){
+        targetRow.textContent = "ලකුණු " + need + "ක් පන්දු " + ballsLeft + "කින් අවශ්‍යයි";
+      } else {
+        targetRow.textContent = "ඉලක්කය සපුරාලා ඇත";
+      }
+    } else {
+      targetRow.classList.add('hidden');
+    }
+
+    const strip = document.getElementById('overBalls');
+    strip.innerHTML = "";
+    inn.thisOverEvents.forEach(ev => {
+      const b = document.createElement('span');
+      b.className = 'ball ' + ev.cls;
+      b.textContent = ev.label;
+      strip.appendChild(b);
+    });
+
+    document.getElementById('undoBtn').disabled = inn.history.length === 0;
+
+    // panel switching based on pending queue
+    const openersPanel = document.getElementById('openersPanel');
+    const newBatsmanPanel = document.getElementById('newBatsmanPanel');
+    const newBowlerPanel = document.getElementById('newBowlerPanel');
+    const pad = document.getElementById('scoringPad');
+
+    openersPanel.classList.add('hidden');
+    newBatsmanPanel.classList.add('hidden');
+    newBowlerPanel.classList.add('hidden');
+    pad.classList.add('hidden');
+
+    const front = inn.pending[0];
+    if(front === 'openers'){
+      document.getElementById('openersTitle').textContent = (state.inningsNum===1?"1 වන":"2 වන") + " ඉනිම — ආරම්භක ක්‍රීඩකයන්";
+      openersPanel.classList.remove('hidden');
+    } else if(front === 'newBatsman'){
+      newBatsmanPanel.classList.remove('hidden');
+    } else if(front === 'newBowler'){
+      newBowlerPanel.classList.remove('hidden');
+    } else {
+      pad.classList.remove('hidden');
+    }
+
+    saveProgress();
+  }
+
+  function checkInningsOver(){
+    const inn = state.inn;
+    const oversFull = inn.balls >= state.oversLimit*6;
+    const allOut = inn.wkts >= state.wktsLimit;
+    const chased = inn.target && inn.runs >= inn.target;
+    if(chased){
+      endMatch(inn.battingTeam + " කඩුල්ල " + (state.wktsLimit-inn.wkts) + "කින් ජයග්‍රහණය කරයි");
+      return true;
+    }
+    if(oversFull || allOut){
+      if(state.inningsNum === 1){
+        startSecondInnings();
+      } else {
+        const first = state.firstInningsScore;
+        const second = inn.runs;
+        if(inn.target && second === inn.target - 1){
+          endMatch("තරගය සමව අවසන්");
+        } else if(inn.target && second < inn.target){
+          const margin = inn.target - 1 - second;
+          endMatch(state.firstInningsTeam + " ලකුණු " + margin + "කින් ජයග්‍රහණය කරයි");
+        } else {
+          endMatch("තරගය අවසන්");
+        }
+      }
+      return true;
+    }
+    return false;
+  }
+
+  function startSecondInnings(){
+    state.firstInningsScore = state.inn.runs;
+    state.firstInningsTeam = state.inn.battingTeam;
+    const bat = state.inn.bowlingTeam;
+    const bowl = state.inn.battingTeam;
+    state.inningsNum = 2;
+    state.inn = newInnings(bat, bowl, state.firstInningsScore + 1);
+    render();
+  }
+
+  function endMatch(headline){
+    document.getElementById('scoring').classList.add('hidden');
+    document.getElementById('result').classList.remove('hidden');
+    document.getElementById('resultHeadline').textContent = headline;
+    const inn1 = state.firstInningsTeam ? (state.firstInningsTeam + " " + state.firstInningsScore) : "";
+    const inn2 = state.inn.battingTeam + " " + state.inn.runs + "/" + state.inn.wkts;
+    const sub = inn1 ? (inn1 + "  ·  " + inn2) : inn2;
+    document.getElementById('resultSub').textContent = sub;
+    currentScreen = 'result';
+    saveProgress({resultHeadline: headline, resultSub: sub});
+  }
+
+  function pushHistory(){
+    state.inn.history.push(snapshot());
+    if(state.inn.history.length > 60) state.inn.history.shift();
+  }
+
+  function playBall({runs=0, extra=null, wicket=false}){
+    const inn = state.inn;
+    if(inn.pending.length > 0) return; // block scoring while a prompt is pending
+    pushHistory();
+
+    let label, cls, legalBall = true;
+
+    if(extra === 'wd'){
+      inn.runs += 1 + runs;
+      inn.extras += 1 + runs;
+      legalBall = false;
+      const bw = ensureBowler(inn, inn.bowler);
+      if(bw) bw.runs += 1 + runs;
+      label = 'wd' + (runs ? ('+' + runs) : '');
+      cls = 'extra';
+    } else if(extra === 'nb'){
+      inn.runs += 1 + runs;
+      inn.extras += 1;
+      legalBall = false;
+      const bw = ensureBowler(inn, inn.bowler);
+      if(bw) bw.runs += 1 + runs;
+      if(runs > 0){
+        const bt = ensureBatter(inn, inn.striker);
+        if(bt) bt.runs += runs;
+      }
+      label = 'nb' + (runs ? ('+' + runs) : '');
+      cls = 'extra';
+    } else if(extra === 'b' || extra === 'lb'){
+      inn.runs += runs;
+      inn.extras += runs;
+      const bw = ensureBowler(inn, inn.bowler);
+      if(bw) bw.balls += 1;
+      const bt = ensureBatter(inn, inn.striker);
+      if(bt) bt.balls += 1;
+      label = extra.toUpperCase() + runs;
+      cls = 'extra';
+    } else {
+      inn.runs += runs;
+      const bt = ensureBatter(inn, inn.striker);
+      if(bt){ bt.runs += runs; bt.balls += 1; }
+      const bw = ensureBowler(inn, inn.bowler);
+      if(bw){ bw.runs += runs; bw.balls += 1; }
+      label = String(runs);
+      cls = runs===4 ? 'four' : runs===6 ? 'six' : runs===0 ? 'dot' : '';
+    }
+
+    let dismissedBatter = null;
+    if(wicket){
+      inn.wkts += 1;
+      const bw = ensureBowler(inn, inn.bowler);
+      if(bw) bw.wkts += 1;
+      if(inn.striker && inn.batters[inn.striker]) inn.batters[inn.striker].out = true;
+      dismissedBatter = inn.striker;
+      inn.striker = null;
+      label = 'W';
+      cls = 'wicket';
+    }
+
+    // strike rotation on odd runs (not on wides; not when wicket just fell)
+    if(!wicket && extra !== 'wd' && inn.nonStriker && runs % 2 === 1){
+      const tmp = inn.striker; inn.striker = inn.nonStriker; inn.nonStriker = tmp;
+    }
+
+    let overJustCompleted = false;
+    if(legalBall){
+      inn.balls += 1;
+      inn.thisOverEvents.push({label, cls});
+      if(inn.balls % 6 === 0){
+        inn.thisOverEvents = [];
+        overJustCompleted = true;
+      }
+    } else {
+      inn.thisOverEvents.push({label, cls});
+    }
+
+    // ends change at completion of over (skip if a wicket just fell, batsman replacement handles seating)
+    if(overJustCompleted && !wicket && inn.nonStriker){
+      const tmp = inn.striker; inn.striker = inn.nonStriker; inn.nonStriker = tmp;
+    }
+
+    if(checkInningsOver()) return;
+
+    // queue up any prompts needed before scoring can continue
+    const pendingList = [];
+    if(dismissedBatter && inn.wkts < state.wktsLimit) pendingList.push('newBatsman');
+    if(overJustCompleted) pendingList.push('newBowler');
+    inn.pending = pendingList;
+
+    render();
+  }
+
+  function undo(){
+    const inn = state.inn;
+    if(inn.history.length === 0) return;
+    const prev = inn.history.pop();
+    prev.history = inn.history;
+    state.inn = prev;
+    render();
+  }
+
+  // Setup screen
+  document.getElementById('startBtn').addEventListener('click', () => {
+    const teamA = document.getElementById('teamA').value.trim() || 'Team A';
+    const teamB = document.getElementById('teamB').value.trim() || 'Team B';
+    const overs = Math.max(1, parseInt(document.getElementById('oversLimit').value) || 20);
+    const wkts = Math.max(1, Math.min(10, parseInt(document.getElementById('wktsLimit').value) || 10));
+    const first = document.getElementById('battingFirst').value;
+
+    const battingTeam = first === 'A' ? teamA : teamB;
+    const bowlingTeam = first === 'A' ? teamB : teamA;
+
+    state = {
+      oversLimit: overs,
+      wktsLimit: wkts,
+      inningsNum: 1,
+      inn: newInnings(battingTeam, bowlingTeam, null),
+      firstInningsScore: null,
+      firstInningsTeam: null
+    };
+
+    document.getElementById('setup').classList.add('hidden');
+    document.getElementById('result').classList.add('hidden');
+    document.getElementById('scoring').classList.remove('hidden');
+    currentScreen = 'scoring';
+    render();
+  });
+
+  // Openers confirm
+  document.getElementById('confirmOpenersBtn').addEventListener('click', () => {
+    const inn = state.inn;
+    const striker = document.getElementById('openStriker').value.trim() || 'Batsman 1';
+    const nonStriker = document.getElementById('openNonStriker').value.trim() || 'Batsman 2';
+    const bowler = document.getElementById('openBowler').value.trim() || 'Bowler 1';
+    ensureBatter(inn, striker);
+    ensureBatter(inn, nonStriker);
+    ensureBowler(inn, bowler);
+    inn.striker = striker;
+    inn.nonStriker = nonStriker;
+    inn.bowler = bowler;
+    inn.pending.shift();
+    document.getElementById('openStriker').value = '';
+    document.getElementById('openNonStriker').value = '';
+    document.getElementById('openBowler').value = '';
+    render();
+  });
+
+  // New batsman confirm
+  document.getElementById('confirmBatsmanBtn').addEventListener('click', () => {
+    const inn = state.inn;
+    const name = document.getElementById('newBatsmanName').value.trim() || ('Batsman ' + (Object.keys(inn.batters).length + 1));
+    ensureBatter(inn, name);
+    inn.striker = name;
+    inn.pending.shift();
+    document.getElementById('newBatsmanName').value = '';
+    render();
+  });
+
+  // New bowler confirm
+  document.getElementById('confirmBowlerBtn').addEventListener('click', () => {
+    const inn = state.inn;
+    const name = document.getElementById('newBowlerName').value.trim() || inn.bowler || 'Bowler';
+    ensureBowler(inn, name);
+    inn.bowler = name;
+    inn.pending.shift();
+    document.getElementById('newBowlerName').value = '';
+    render();
+  });
+
+  document.querySelectorAll('.pad-btn[data-run]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      playBall({runs: parseInt(btn.dataset.run)});
+    });
+  });
+
+  const extraLabels = {
+    wd: 'වයිඩ් — එකතු ලකුණු',
+    nb: 'නෝ බෝල් — පිතෙන් ලකුණු',
+    b: 'බයි — දිව ගිය ලකුණු',
+    lb: 'ලෙග් බයි — දිව ගිය ලකුණු'
+  };
+  const extraRunPicker = document.getElementById('extraRunPicker');
+  const erpLabel = document.getElementById('erpLabel');
+  let selectedExtra = null;
+
+  function closeExtraPicker(){
+    selectedExtra = null;
+    extraRunPicker.classList.add('hidden');
+    document.querySelectorAll('.pad-btn[data-extra]').forEach(b => b.classList.remove('hit'));
+  }
+
+  document.querySelectorAll('.pad-btn[data-extra]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      selectedExtra = btn.dataset.extra;
+      erpLabel.textContent = extraLabels[selectedExtra];
+      extraRunPicker.classList.remove('hidden');
+      document.querySelectorAll('.pad-btn[data-extra]').forEach(b => b.classList.remove('hit'));
+      btn.classList.add('hit');
+    });
+  });
+
+  document.querySelectorAll('.erp-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if(!selectedExtra) return;
+      const runs = parseInt(btn.dataset.erun);
+      const extra = selectedExtra;
+      closeExtraPicker();
+      playBall({runs, extra});
+    });
+  });
+
+  document.getElementById('erpCancel').addEventListener('click', closeExtraPicker);
+
+  document.getElementById('wicketBtn').addEventListener('click', () => {
+    playBall({runs:0, wicket:true});
+  });
+
+  document.getElementById('undoBtn').addEventListener('click', undo);
+
+  document.getElementById('newMatchBtn').addEventListener('click', () => {
+    document.getElementById('result').classList.add('hidden');
+    document.getElementById('setup').classList.remove('hidden');
+    currentScreen = 'setup';
+    clearProgress();
+  });
+
+  // Resume an in-progress or just-finished match if the app was closed
+  (function restore(){
+    const saved = loadProgress();
+    if(!saved || !saved.state) return;
+    state = saved.state;
+    if(saved.screen === 'scoring'){
+      document.getElementById('setup').classList.add('hidden');
+      document.getElementById('scoring').classList.remove('hidden');
+      currentScreen = 'scoring';
+      render();
+    } else if(saved.screen === 'result'){
+      document.getElementById('setup').classList.add('hidden');
+      document.getElementById('result').classList.remove('hidden');
+      document.getElementById('resultHeadline').textContent = saved.resultHeadline || '—';
+      document.getElementById('resultSub').textContent = saved.resultSub || '—';
+      currentScreen = 'result';
+    }
+  })();
+
+})();
+</script>
+</body>
+</html>
